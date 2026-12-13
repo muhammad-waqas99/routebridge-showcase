@@ -1,0 +1,8 @@
+{
+  "name": "RouteBridge — verified transport fallback",
+  "description": "Scroll story for RouteBridge, an approval-based college transport fallback platform with a 3D zig-zag van journey.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RouteBridge — verified transport fallback</title>
+<meta name="claude:search" content="Scroll story for RouteBridge, an approval-based college transport fallback platform. A flat 2D city map sits behind the page and a realistic 3D yellow college van drives down a side road next to the cards, stopping beside each card: problem, verification, routes, request, approval, boarding, parent updates, impact, roles and trust. Responsive, light and dark themes, interactive demo panels.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--canvas:#FAFAF7;--surface:#fff;--muted:#F2F1EC;--fg:#111;--fg-muted:#5E5A52;--border:#E3E1DA;--border-strong:#C9C6BC;--primary:#F4C542;--primary-hover:#E8B72E;--accent:#B8D8BA;--success-bg:#E1EFE2;--success-fg:#1F4D2B;--warning-bg:#FDF3D1;--warning-fg:#6B4E00;--pending-bg:#F2F1EC;--pending-fg:#5E5A52;--error-bg:#FBE4E1;--error-fg:#B3261E;--focus:#111;--route-alt:#77736B;--stop-stroke:#111;--destination-fill:#111;--road:#D9D6CC;--sh:0 14px 34px -14px rgba(17,17,17,.3);--sh2:0 22px 48px -16px rgba(17,17,17,.38);--lift:rgba(17,17,17,.1);--r1:20px;--r2:14px;--r3:10px;--lane:260px;--rw:150px;--vh:340px;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--canvas:#111;--surface:#1A1A1A;--muted:#242424;--fg:#FAFAF7;--fg-muted:#C9C6BC;--border:#2E2E2B;--border-strong:#4A4843;--success-bg:#1E2B20;--success-fg:#B8D8BA;--warning-bg:#3A3115;--warning-fg:#F4C542;--pending-bg:#242424;--pending-fg:#C9C6BC;--error-bg:#3A1B19;--error-fg:#F28B82;--focus:#F4C542;--route-alt:#A8A49B;--stop-stroke:#FAFAF7;--destination-fill:#FAFAF7;--road:#2E2E2B;--sh:0 14px 34px -14px rgba(0,0,0,.8);--sh2:0 22px 48px -16px rgba(0,0,0,.9);--lift:rgba(0,0,0,.45);color-scheme:dark}
+@media (max-width:1100px){:root{--lane:200px;--rw:116px;--vh:290px}}
+@media (max-width:700px){:root{--lane:104px;--rw:64px;--vh:160px}}
+html{scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--fg);font:400 16px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:hidden}
+h1,h2,h3,h4,p{margin:0;overflow-wrap:anywhere}h1,h2,h3,h4{font-weight:600}h1{font-size:clamp(34px,5vw,60px);line-height:1.3}h2{font-size:clamp(22px,2.6vw,32px);line-height:1.25}h3{font-size:20px;line-height:1.25}h4{font-size:14px;line-height:1.4}
+a{color:inherit}button{font-family:inherit}:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.meta{font-size:12px;line-height:1.4;color:var(--fg-muted)}.muted{color:var(--fg-muted);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hl{background:var(--canvas);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:2px 10px;border-radius:8px}p.hl{display:inline;line-height:1.9;font-size:16px}
+#bar{position:fixed;top:0;left:0;right:0;height:3px;background:var(--primary);transform:scaleX(0);transform-origin:0 0;z-index:60}
+#bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}#bg svg{position:absolute;left:0;top:-480px;width:100%;height:calc(100% + 960px)}
+nav{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 24px;background:var(--canvas);border-bottom:1px solid var(--border);height:57px}
+.ctl{display:flex;gap:8px}.nb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;font:500 14px "Public Sans",sans-serif;cursor:pointer;background:var(--surface);color:var(--fg);border:1px solid var(--border-strong);border-radius:12px;transition:background .2s,box-shadow .2s}.nb:hover{background:var(--muted);box-shadow:0 6px 14px -8px var(--lift)}
+.lockup{display:inline-flex;align-items:center;gap:10px;text-decoration:none}.wm{font-weight:600;font-size:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;font:500 16px "Public Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;border:2px solid var(--fg);border-radius:12px;background:var(--surface);color:var(--fg);transition:transform .2s,box-shadow .2s,background .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 20px -10px var(--lift)}.btn.p{background:var(--primary);color:#111;border-color:#111}.btn.p:hover{background:var(--primary-hover)}.btn.wide{width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+main{position:relative;z-index:2;max-width:1280px;margin:0 auto;padding:48px 0 0 72px}
+.wrap{position:relative;padding-right:calc(var(--lane) + 24px)}
+/* road, stops and van lane */
+.road{position:absolute;top:0;bottom:0;right:0;width:var(--lane);pointer-events:none;z-index:1}
+.rd{position:absolute;top:-48px;bottom:-48px;left:50%;width:var(--rw);transform:translateX(-50%);background:var(--road);border-left:5px solid var(--surface);border-right:5px solid var(--surface);box-shadow:0 0 0 1px var(--border-strong)}
+.rd::after{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:3px dashed var(--surface);transform:translateX(-50%)}
+#rprog{position:absolute;left:50%;top:0;width:6px;height:0;transform:translateX(-50%);background:var(--primary);border-radius:3px;box-shadow:0 0 0 3px #111}
+.bay{position:absolute;left:0;width:calc((var(--lane) - var(--rw))/2);transform:translateY(-50%);display:flex;justify-content:center}
+.bay::before{content:"";position:absolute;left:-24px;top:50%;width:24px;border-top:2px dashed var(--border-strong)}
+.sgn{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--surface);border:2px solid var(--fg);transition:background .3s}.sgn svg{width:16px;height:16px}
+.bn{position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:9px;background:var(--fg);color:var(--canvas);font-size:10px;font-weight:600;font-style:normal}
+.bay.done .sgn{background:var(--accent)}.bay.cur .sgn{background:var(--primary);border-color:#111;color:#111;transform:scale(1.18)}
+#vanc{position:absolute;left:0;top:0;width:100%;height:var(--vh);z-index:3;will-change:transform}#vanc canvas{width:100%;height:100%;display:block}
+#vfb{position:absolute;inset:0;display:none;place-items:center}#vfb svg{width:70%;height:auto}.nofx #vfb{display:grid}
+/* cards */
+.card{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--r1);box-shadow:var(--sh);padding:28px;margin-bottom:var(--g,clamp(120px,22vh,220px));max-width:760px;display:flex;flex-direction:column;gap:16px;transform-style:preserve-3d;transform:perspective(1100px) rotateX(calc(var(--sx,0)*-6deg + var(--hx,0deg))) rotateY(calc(var(--bry,0deg) + var(--hy,0deg))) translateZ(var(--tz,0px));transition:transform .35s ease-out,box-shadow .3s ease,border-color .3s,opacity .6s ease;will-change:transform}
+.card.n{max-width:600px}.card.o{margin-left:48px}
+.card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--border-strong);box-shadow:var(--sh);transform:translateZ(-18px);z-index:-1}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--border);transform:translateZ(-9px);z-index:-1}
+.card>*:not(.here-tag){transform:translateZ(20px)}.card>.eyebrow,.card>h2,.card>h3{transform:translateZ(34px)}
+.card{--bry:-6deg}.card:hover{--tz:24px;box-shadow:var(--sh2)}.card.here{border-color:var(--fg)}
+.here-tag{transform:translateZ(46px);position:absolute;top:-14px;right:20px;display:none;align-items:center;gap:6px;padding:3px 12px;font-size:12px;font-weight:600;background:var(--primary);color:#111;border:2px solid #111;border-radius:999px}.here-tag i{width:8px;height:8px;border-radius:50%;background:#111}.card.here .here-tag{display:inline-flex}
+.card p{font-size:14px;line-height:1.55;color:var(--fg-muted)}
+.hero{display:flex;flex-direction:column;align-items:flex-start;gap:16px;max-width:760px;margin-bottom:var(--g,clamp(120px,22vh,220px));padding:56px 0 24px}
+.inner{display:flex;flex-direction:column;gap:14px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--fg-muted)}.eyebrow b{display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;background:var(--primary);color:#111;border:2px solid #111;border-radius:10px;font-size:12px}
+.markers{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:14px}.markers li{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border-strong);border-radius:999px;background:var(--canvas)}
+.scroll{display:inline-flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.06em}.scroll svg{animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(6px)}}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.pgi{position:relative;padding:18px;border:1px solid var(--border);border-radius:var(--r2);background:var(--canvas);display:flex;flex-direction:column;gap:8px;transition:transform .25s,box-shadow .25s}.pgi:hover{transform:translateY(-3px);box-shadow:var(--sh)}
+.pgi .ico{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--muted);border:1px solid var(--border)}.pgi .ico svg{width:20px;height:20px}.pgi .no{position:absolute;top:14px;right:16px;font-size:12px;font-weight:600;color:var(--fg-muted)}.pgi b{font-weight:600}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.plist li{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:14px 16px;background:var(--canvas);border:1px solid var(--border);border-radius:var(--r2)}.plist b{font-weight:600;display:block}.plist .nn{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--primary);color:#111;border:2px solid #111;font-size:12px;font-weight:600}
+.lab{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--fg-muted)}
+.chain{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}.chain li{padding:8px 14px;background:var(--pending-bg);color:var(--pending-fg);font-size:14px;font-weight:500;border:1px solid var(--border);border-radius:999px}.chain li:not(:last-child)::after{content:" \2192";margin-left:8px}.chain.after li{background:var(--success-bg);color:var(--success-fg);border-color:transparent}
+.prof{display:flex;gap:16px;align-items:center}.av{display:grid;place-items:center;width:56px;height:56px;background:var(--muted);border:2px solid var(--fg);border-radius:18px;font-weight:600;font-size:20px;flex:none}
+.rt{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--border);border-radius:var(--r2);background:var(--canvas)}.rt .row2{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}.cap{height:10px;border:1px solid var(--fg);border-radius:999px;background:var(--surface);overflow:hidden}.cap i{display:block;height:100%;background:var(--primary)}
+.fld2{display:flex;flex-direction:column;gap:8px}.fld2>b{font-size:12px;font-weight:600;color:var(--fg-muted);letter-spacing:.03em;text-transform:uppercase}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 14px;font:500 14px "Public Sans",sans-serif;text-align:left;cursor:pointer;background:var(--surface);color:var(--fg);border:1px solid var(--border-strong);border-radius:14px;transition:transform .2s,background .2s,box-shadow .2s}.tile:hover{transform:translateY(-2px);box-shadow:0 10px 20px -12px var(--lift)}
+.tile span{display:inline-flex;align-items:center;gap:8px}.tile small{font-size:12px;color:var(--fg-muted);padding-left:24px}
+.tile[aria-pressed="true"]{background:var(--primary);color:#111;border:2px solid #111}.tile[aria-pressed="true"] small{color:#3A3115}
+.stp{display:flex;gap:8px;list-style:none;margin:0;padding:0;font-size:12px;font-weight:600}.stp li{flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;background:var(--muted);color:var(--fg-muted)}.stp li i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface);border:1px solid var(--border-strong);font-style:normal;font-size:11px}.stp li.on{background:var(--primary);color:#111}.stp li.on i{background:#111;color:var(--primary);border-color:#111}
+.sum{padding:12px 14px;border:1px dashed var(--border-strong);border-radius:14px;background:var(--canvas);font-size:14px}
+.opt{min-height:44px;padding:0 14px;font:500 14px "Public Sans",sans-serif;cursor:pointer;background:var(--surface);color:var(--fg);border:1px solid var(--border-strong);border-radius:12px;transition:background .2s}.opt:hover{background:var(--muted)}.opt[aria-pressed="true"]{background:var(--primary);color:#111;border:2px solid #111}
+.rolesb{display:flex;flex-wrap:wrap;gap:8px}
+.tl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--border-strong);display:flex;flex-direction:column;gap:14px}.tl li{display:flex;flex-direction:column;gap:4px;font-size:14px;align-items:flex-start}
+.pn{list-style:none;margin:0;padding:0}.pn li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border);font-size:14px}
+.scr{position:relative;background:var(--canvas);border:1px solid var(--border-strong);border-radius:var(--r2);cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease}.scr:hover,.scr:focus-visible{transform:scale(1.02);box-shadow:var(--sh2)}
+.scr .sb{padding:16px;display:flex;flex-direction:column;gap:8px}.scr ul{list-style:none;margin:0;padding:0}.scr li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border);font-size:14px}.scr li small{display:block;font-size:12px;color:var(--fg-muted)}
+.sl{position:absolute;top:-12px;left:14px;padding:2px 10px;font-size:12px;font-weight:500;background:var(--fg);color:var(--canvas);border-radius:999px;opacity:0;transition:opacity .2s}.scr:hover .sl,.scr:focus-visible .sl{opacity:1}
+.mini{width:100%;height:auto;border-radius:10px}
+.st{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;font-size:12px;font-weight:500;white-space:nowrap;border-radius:999px}
+.st.success{background:var(--success-bg);color:var(--success-fg)}.st.warning{background:var(--warning-bg);color:var(--warning-fg)}.st.pending,.st.info{background:var(--pending-bg);color:var(--pending-fg)}.st.error,.st.rejected{background:var(--error-bg);color:var(--error-fg)}
+.impg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.big{padding:18px;border:1px solid var(--border);border-radius:var(--r2);background:var(--canvas);font-size:17px;line-height:1.3;font-weight:600}.big small{display:block;font-size:14px;font-weight:400;color:var(--fg-muted);margin-top:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;align-items:start}
+.ul2{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}.ul2 li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--canvas);border:1px solid var(--border);border-radius:var(--r3)}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#dots{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:30;list-style:none;margin:0;padding:6px 0;display:flex;flex-direction:column;max-height:84vh;background:var(--surface);border:1px solid var(--border);border-radius:999px;box-shadow:0 10px 24px -12px var(--lift)}
+.dt{position:relative;width:26px;height:22px;display:grid;place-items:center;background:none;border:0;cursor:pointer;padding:0}.dt i{width:10px;height:10px;border:2px solid var(--fg);border-radius:50%;background:var(--surface);display:block}.dt[aria-current="step"] i{background:var(--primary);width:14px;height:14px}.dt.done i{background:var(--accent)}
+.dt span{position:absolute;left:34px;top:50%;transform:translateY(-50%);padding:3px 10px;font-size:12px;font-weight:500;background:var(--fg);color:var(--canvas);border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none}.dt:hover span,.dt:focus-visible span{opacity:1}
+#hud{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:37;width:min(340px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r2);padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh)}
+#hud b{font-size:14px;font-weight:600}.hb{height:6px;background:var(--muted);border-radius:999px;overflow:hidden}.hb i{display:block;height:100%;width:0;background:var(--primary);transition:width .3s}
+.dlg{position:fixed;inset:0;z-index:70;background:rgba(17,17,17,.6);display:grid;place-items:center;padding:20px}.dlg[hidden]{display:none}
+.dlgb{background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--r1);box-shadow:var(--sh2);width:min(720px,100%);max-height:90vh;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:12px}
+.dlgb .scr{pointer-events:none;transform:none;box-shadow:none;cursor:default}.dlgb .sl{display:none}
+.js .rv:not(.card){opacity:0;transform:translateY(28px);transition:opacity .6s ease,transform .6s ease}.js .rv.in:not(.card){opacity:1;transform:none}
+.js .card.rv:not(.in){opacity:0;transform:perspective(1100px) rotateX(22deg) translateY(48px) translateZ(-140px)}
+@media (max-width:1100px){#dots{display:none}main{padding-left:28px}}
+@media (max-width:900px){.card{--bry:0deg}.card.o{margin-left:0}}
+@media (max-width:700px){main{padding:24px 0 0 14px}.wrap{padding-right:calc(var(--lane) + 8px)}.card{padding:16px;gap:12px;border-radius:18px;margin-bottom:96px}.hero{padding-top:24px;margin-bottom:96px}nav{padding:8px 12px}.nb span{display:none}.nb{min-height:44px;min-width:44px;justify-content:center;padding:0 10px}.wm{font-size:18px}h3{font-size:18px}.btn{width:100%}.actions{width:100%}.sgn{width:26px;height:26px}.sgn svg{width:12px;height:12px}.bn{display:none}.bay::before{left:-8px;width:8px}.stp{flex-direction:column}.plist li{grid-template-columns:32px 1fr}.plist li>.st{grid-column:2}.here-tag{right:10px}#hud{left:8px;right:8px;transform:none;width:auto;bottom:8px;flex-direction:row;align-items:center;padding:8px 12px}#hud .hb{flex:1}#hud .meta{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.js .rv{opacity:1!important}.card,.card>*{transform:none!important}.card::before,.card::after{display:none}}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="bg" aria-hidden="true"><svg><defs><pattern id="pt" width="480" height="480" patternUnits="userSpaceOnUse">
+<rect width="480" height="480" fill="var(--canvas)"/>
+<g fill="var(--muted)" stroke="var(--border)" stroke-width="2"><rect x="20" y="20" width="200" height="150" rx="14"/><rect x="250" y="20" width="210" height="100" rx="14"/><rect x="20" y="200" width="150" height="260" rx="14"/><rect x="200" y="200" width="260" height="150" rx="14"/><rect x="200" y="380" width="260" height="80" rx="14"/></g>
+<g fill="var(--surface)" stroke="var(--border)" stroke-width="2"><rect x="36" y="36" width="70" height="50" rx="4"/><rect x="120" y="36" width="84" height="70" rx="4"/><rect x="36" y="100" width="60" height="56" rx="4"/><rect x="110" y="122" width="94" height="34" rx="4"/><rect x="266" y="36" width="60" height="60" rx="4"/><rect x="340" y="36" width="100" height="40" rx="4"/><rect x="340" y="86" width="60" height="22" rx="4"/><rect x="36" y="216" width="50" height="80" rx="4"/><rect x="100" y="216" width="54" height="50" rx="4"/><rect x="36" y="310" width="118" height="60" rx="4"/><rect x="36" y="386" width="60" height="60" rx="4"/><rect x="110" y="386" width="44" height="60" rx="4"/><rect x="216" y="216" width="100" height="60" rx="4"/><rect x="330" y="216" width="114" height="40" rx="4"/><rect x="330" y="270" width="60" height="64" rx="4"/><rect x="216" y="290" width="100" height="44" rx="4"/></g>
+<rect x="216" y="394" width="228" height="52" rx="10" fill="var(--accent)" fill-opacity=".35" stroke="var(--border)" stroke-width="2"/>
+<g fill="var(--accent)" stroke="var(--border-strong)" stroke-width="1.5"><circle cx="240" cy="420" r="9"/><circle cx="290" cy="412" r="9"/><circle cx="340" cy="428" r="9"/><circle cx="395" cy="416" r="9"/><circle cx="235" cy="187" r="6"/><circle cx="235" cy="300" r="6"/><circle cx="188" cy="178" r="6"/></g>
+<g stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="10 12" fill="none"><path d="M235 0V480"/><path d="M0 185H480"/><path d="M185 200V460"/></g>
+</pattern></defs><rect width="100%" height="100%" fill="url(#pt)"/></svg></div>
+<nav aria-label="RouteBridge showcase">
+  <a class="lockup" href="#top" aria-label="RouteBridge"><span class="mk"></span><span class="wm">RouteBridge</span></a>
+  <div class="ctl"><button class="nb" id="pause" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span id="pl">Pause van</span></button><button class="nb" id="reset" type="button" aria-label="Reset route"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>Reset</span></button><button class="nb" id="theme" type="button" aria-label="Switch theme"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Theme</span></button></div>
+</nav>
+<ol id="dots" aria-label="Story stops"></ol>
+<div id="hud"><span class="meta" id="hn1"></span><b id="hn2"></b><div class="hb" aria-hidden="true"><i id="hbi"></i></div><button class="nb" id="det" type="button">Stop details</button></div>
+<main id="top"><div class="wrap" id="wrap">
+<div class="road" id="road" aria-hidden="true"><div class="rd"></div><div id="rprog"></div><div id="bays"></div>
+  <div id="vanc"><div id="vfb"><svg viewBox="0 0 120 150"><rect x="22" y="14" width="76" height="116" rx="16" fill="#F4C542" stroke="#111" stroke-width="4"/><rect x="30" y="26" width="60" height="30" rx="6" fill="#111"/><rect x="30" y="62" width="60" height="40" rx="6" fill="#242424"/><circle cx="34" cy="132" r="10" fill="#111"/><circle cx="86" cy="132" r="10" fill="#111"/></svg></div></div></div>
+<p class="sr">Text alternative for the animation: a yellow college van drives down a road beside the page and stops next to each card in turn: start, problem, the shift, verification, routes, route map, request, ranking, approval, boarding, parent, updates, impact, roles, trust, boundaries and the college.</p>
+<div class="hero" id="hero" data-stop data-name="Start" data-sec="0">
+  <a class="lockup hl" href="#top"><span class="mk"></span><span class="wm">RouteBridge</span></a>
+  <h1><span class="hl">When the bus is missed, the journey should not stop.</span></h1>
+  <p class="hl">RouteBridge connects verified students, colleges, operators, drivers, parents and approved fallback transport in one controlled workflow.</p>
+  <ul class="markers"><li id="m1"></li><li id="m2"></li><li id="m3"></li></ul>
+  <div class="actions"><a class="btn p" href="#c-problem">Explore the workflow</a><a class="btn" href="#c-roles">View product screens</a></div>
+  <span class="scroll hl"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>Scroll: the van drives down the road, card by card</span></div>
+<article class="card rv" id="c-problem" data-stop data-name="Problem" data-sec="1"><span class="eyebrow"><b>1</b>Problem</span><h2>When the regular bus is missed, nothing connects.</h2><div class="pg" id="plist"></div></article>
+<article class="card n o rv" data-stop data-name="Before / after" data-sec="1"><span class="eyebrow"><b>2</b>The shift</span><h3>From uncertainty to a coordinated arrival</h3><span class="lab">Without RouteBridge</span><ol class="chain" id="before" aria-label="Without RouteBridge"></ol><span class="lab">With RouteBridge</span><ol class="chain after" id="after" aria-label="With RouteBridge"></ol></article>
+<article class="card n rv" data-stop data-name="Verify" data-sec="2"><span class="eyebrow"><b>3</b>Verify</span><h2>Only verified students get in.</h2><div class="prof"><div class="av" aria-hidden="true">A</div><div><h3>Student A</h3><p>Demo College · Year 2</p></div></div><div class="actions"><span id="v1"></span><span id="v2"></span></div><p>Account and college information are verified before routes, stops or requests are visible. Unverified students do not get access.</p></article>
+<article class="card o rv" data-stop data-name="Routes" data-sec="3"><span class="eyebrow"><b>4</b>Discover</span><h2>Approved routes, stops and seats.</h2><div class="inner" id="rtc"></div></article>
+<article class="card n rv" data-stop data-name="Route map" data-sec="3"><span class="eyebrow"><b>5</b>Route details</span><h3>Stops, schedule and capacity</h3><div data-scr="routeDetail"></div></article>
+<article class="card o rv" id="c-request" data-stop data-name="Request" data-sec="4"><span class="eyebrow"><b>6</b>Request</span><h2>Missed the bus? Ask for a fallback.</h2><div class="inner" id="reqp"></div></article>
+<article class="card n rv" data-stop data-name="Ranking" data-sec="4"><span class="eyebrow"><b>7</b>Recommendations</span><h3>Fallback options, ranked</h3><ol class="plist" id="recs"></ol></article>
+<article class="card o rv" id="c-approve" data-stop data-name="Approve" data-sec="5"><span class="eyebrow"><b>8</b>Approve</span><h2>A person decides. Nothing confirms automatically.</h2><div class="inner" id="appp"></div></article>
+<article class="card n rv" data-stop data-name="Board" data-sec="6"><span class="eyebrow"><b>9</b>Board</span><h2>The driver boards only approved passengers.</h2><div class="inner" id="manp"></div></article>
+<article class="card o rv" data-stop data-name="Parent" data-sec="7"><span class="eyebrow"><b>10</b>Parent visibility</span><h2>Parents see the trip, not guesses.</h2><div class="inner" id="parp"></div></article>
+<article class="card n rv" data-stop data-name="Updates" data-sec="7"><span class="eyebrow"><b>11</b>Notifications</span><h3>Notification timeline</h3><ol class="tl" id="tlp"></ol></article>
+<article class="card o rv" data-stop data-name="Impact" data-sec="8"><span class="eyebrow"><b>12</b>Impact</span><h2>Connected roles, a completed route, a clearer outcome.</h2><div class="impg" id="impg"></div></article>
+<article class="card rv" id="c-roles" data-stop data-name="Roles" data-sec="8"><span class="eyebrow"><b>13</b>Roles and screens</span><div class="two"><div class="inner"><h2>Pick a role.</h2><p>Each role has controlled access and a specific responsibility. Click a screen to enlarge it.</p><div class="rolesb" id="roles"></div></div><div id="rolescr"></div></div></article>
+<article class="card n o rv" data-stop data-name="Trust" data-sec="8"><span class="eyebrow"><b>14</b>Safety and trust</span><h3>Built into the workflow</h3><ul class="ul2" id="trl"></ul></article>
+<article class="card n rv" data-stop data-name="Boundaries" data-sec="8"><span class="eyebrow"><b>15</b>Boundaries</span><h3>What RouteBridge does not do</h3><ul class="ul2" id="nbl"></ul></article>
+<div class="hero" id="c-cta" data-stop data-name="College" data-sec="9" style="margin-bottom:96px">
+  <a class="lockup hl" href="#top"><span class="mk"></span><span class="wm">RouteBridge</span></a>
+  <h2 style="font-size:clamp(26px,3.6vw,44px)"><span class="hl">A missed bus should be a transport decision, not a crisis.</span></h2>
+  <p class="hl">RouteBridge turns an unexpected missed trip into a verified, visible and approval-based next step.</p>
+  <div class="actions"><a class="btn p" href="/login">Log in</a><a class="btn" href="/dashboard">Dashboard</a><a class="btn" href="/routes">Routes</a></div>
+  <p class="muted hl">These buttons point to the real app routes, which exist in your project and not in this preview.</p></div>
+</div></main>
+<div class="dlg" id="lbx" hidden><div class="dlgb" role="dialog" aria-modal="true" aria-label="Screen preview"><button class="nb" id="lbc" type="button" style="align-self:flex-end">Close</button><div id="lbb"></div></div></div>
+<div class="dlg" id="dtl" hidden><div class="dlgb" role="dialog" aria-modal="true" aria-label="Stop details"><button class="nb" id="dtc" type="button" style="align-self:flex-end">Close</button><div id="dtb"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+var root=document.documentElement;root.classList.add('js');
+root.setAttribute('data-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+var $=function(i){return document.getElementById(i)};
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var P={check:'<path d="M20 6 9 17l-5-5"/>',pending:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',warning:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',error:'<path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/>',rejected:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'};P.success=P.check;
+function ic(k){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+P[k]+'</svg>'}
+function st(k,t){return '<span class="st '+k+'">'+ic(k)+t+'</span>'}
+var MARK='<svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#F4C542"/><path d="M12 31 C16 15 32 15 36 31" fill="none" stroke="#111111" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="31" r="4" fill="#111111"/><circle cx="36" cy="31" r="4" fill="#111111"/></svg>';
+document.querySelectorAll('.mk').forEach(function(e){e.innerHTML=MARK});
+
+/* ---------- content ---------- */
+var STOPS=[
+["Start","A missed bus should not end the journey","RouteBridge gives students a controlled fallback.",["Verified students","Approval-based booking","Visible to college and parents"],"Everyone"],
+["Problem","Where the journey breaks","Without RouteBridge nothing connects the student, the college and the transport.",["Unclear alternatives","No college visibility","Parent uncertainty"],"Student · Parent"],
+["Verify","Verified student access","The student signs in and the account and college information are verified.",["Student signs in","College information is verified","Unverified students do not get access"],"Student · College admin"],
+["Discover","Approved routes only","The student sees approved college routes with stops, schedules, vehicles, capacity and map information.",["Approved college routes","Stops, schedules and vehicles","Capacity and map"],"Student"],
+["Request","Missed-bus request","The student submits a request. RouteBridge ranks the eligible fallback options.",["Pickup stop and reason","Fixed fallback priority","Public transport is information only"],"Student"],
+["Approve","Approval checkpoint","A college admin or operator reviews the request and checks seat availability.",["Reviewed by a person","Seat availability checked","Never auto-confirmed"],"College admin · Operator"],
+["Board","Driver manifest","The driver sees the approved passenger manifest and records boarding and no-shows.",["Approved manifest only","Boarding, no-show and drop-off","Delay and incident reporting"],"Driver"],
+["Parent","Parent visibility","The linked parent or guardian monitors the student and receives updates.",["Linked student status","Trip progress (simulated)","Notification timeline"],"Parent / guardian"],
+["Impact","Clear outcomes","Roles, routes and the college connect in one controlled workflow.",["Fewer students stranded","Better college visibility","Safer fallback decisions"],"All roles"],
+["College","Arrival","The route completes at the college destination.",["Coordinated arrival","Visible to everyone involved","Next step: log in"],"Everyone"]];
+var PROB=[["Missing the regular bus","Delays, route changes or confusion leave a student without a ride.","pending"],["Unclear alternatives","Students cannot tell which other transport is trustworthy.","info"],["No college visibility","The college has limited sight of student transport problems.","warning"],["Parent uncertainty","Parents cannot easily see what is happening.","pending"],["Operator and driver gaps","Operators and drivers do not share one workflow.","rejected"],["Disconnected public information","Public options sit outside the college approval process.","error"]];
+var FB=[["Same-college transport","Approved routes of the student’s own college come first."],["Approved partner-college transport","Partner colleges with an active partnership."],["College emergency transport","Emergency transport arranged by the college."],["Public transport information","Information only — no ticket purchase."],["Parent or college-admin assistance","A person steps in when no option fits."]];
+var IMPACT=[["Fewer students stranded","A missed bus leads to a clear, verified next step."],["Better college visibility","Requests, approvals, incidents and notifications in one place."],["Safer fallback decisions","Every fallback is verified and approved before anyone boards."],["Better use of available seats","Spare seats and partner transport meet real requests."],["Clear responsibility across roles","Each role has a defined job and controlled access."],["Better partner-college coordination","Partner colleges join the same approval process."]];
+var TRUST=["Verified student access","College verification","Approval-based booking","Seat availability checks","Driver manifest","Boarding and no-show updates","Incident reporting","Parent visibility","Role-based access","Public transport boundaries: information only"];
+var NB=["Payments","Ticket checkout","Ride-hailing","Live GPS (positions are simulated)","Real-time traffic data","Public transport ticket purchasing","Booking confirmation without approval","AI chatbot or voice AI"];
+var MAP='<svg class="mini" viewBox="0 0 300 110" role="img" aria-label="Route map with three stops and the college"><rect width="300" height="110" fill="var(--muted)"/><path d="M20 80 C80 30 140 90 200 55 L270 36" fill="none" stroke="var(--stop-stroke)" stroke-width="10" stroke-linecap="round"/><path d="M20 80 C80 30 140 90 200 55 L270 36" fill="none" stroke="#F4C542" stroke-width="5" stroke-linecap="round"/><g fill="var(--surface)" stroke="var(--stop-stroke)" stroke-width="3"><circle cx="20" cy="80" r="7"/><circle cx="92" cy="58" r="7"/><circle cx="170" cy="72" r="7"/></g><rect x="262" y="18" width="24" height="28" fill="var(--destination-fill)"/><text x="12" y="102" font-size="10" fill="var(--fg-muted)">Stop 1</text><text x="82" y="48" font-size="10" fill="var(--fg-muted)">Stop 2</text><text x="160" y="96" font-size="10" fill="var(--fg-muted)">Stop 3</text></svg>';
+var SC={
+studentDash:["Student view","Student dashboard",[["Account","College verified","success","Verified"],["Active request","None submitted","pending","No request yet"],["Routes","Approved for your college","info","3 routes"]]],
+routeDetail:["Student view","Route details · R-01",[["Stop 1","07:30","success","Departed"],["Stop 2","07:42","pending","Next stop"],["Stop 3","07:55","pending","Upcoming"]],"map"],
+manifest:["Driver view","Passenger manifest",[["Student B","Approved","success","Boarded"],["Student C","Approved","pending","Not yet boarded"],["Student D","Approved","warning","No-show"]]],
+operator:["Operator view","Operator dashboard",[["Request 1","Verified student · R-01","pending","Awaiting review"],["Request 2","Verified student · R-02","success","Approved"],["Request 3","Verified student · R-03","rejected","Rejected"]]],
+verify:["College admin view","Student verification",[["Student account","Linked to college","success","Verified"],["Student account","Awaiting check","pending","Pending verification"]]],
+parent:["Parent view","Parent dashboard",[["Linked student","Student A","success","Linked"],["Trip","Position simulated","pending","In progress"]]],
+notifs:["College admin view","Notifications and incidents",[["Incident report","From a driver","error","Needs attention"],["Delay notice","From a driver","warning","Delay reported"],["Audit","Request approved","info","Logged"]]]};
+function scr(k){var s=SC[k];return '<div class="scr" tabindex="0" role="button" data-k="'+k+'" aria-label="Enlarge screen: '+s[1]+'"><span class="sl">'+s[0]+' · click to enlarge</span><div class="sb"><h4>'+s[1]+'</h4>'+(s[3]=='map'?MAP:'')+'<ul>'+s[2].map(function(r){return '<li><span>'+r[0]+'<small>'+r[1]+'</small></span>'+st(r[2],r[3])+'</li>'}).join('')+'</ul></div></div>'}
+document.querySelectorAll('[data-scr]').forEach(function(e){e.innerHTML=scr(e.getAttribute('data-scr'))});
+
+/* ---------- static render ---------- */
+$('m1').innerHTML=ic('check')+'Verified route';$('m2').innerHTML=ic('pending')+'Approval required';$('m3').innerHTML=ic('check')+'Seats available';
+$('v1').innerHTML=st('success','Account verified');$('v2').innerHTML=st('success','College verified');
+$('plist').innerHTML=PROB.map(function(x,i){return '<div class="pgi"><span class="no">0'+(i+1)+'</span><span class="ico">'+ic(x[2])+'</span><b>'+x[0]+'</b><p>'+x[1]+'</p></div>'}).join('');
+function chain(id,a,o){$(id).innerHTML=a.map(function(x,i){return '<li>'+x+'</li>'}).join('')}
+chain('before',['Missed bus','Uncertainty','Unverified alternative','Delayed arrival']);chain('after',['RouteBridge','Verified options','Approval','Coordinated arrival']);
+$('rtc').innerHTML=[["R-01","Main gate → Campus · 07:30",12,"success","Seats available"],["R-02","City centre → Campus · 08:10",8,"success","Seats available"],["R-03","Station → Campus · 08:40",3,"warning","Few seats left"]].map(function(r){return '<div class="rt"><div class="row2"><b>'+r[0]+'</b>'+st(r[3],r[4])+'</div><span class="muted">'+r[1]+'</span><div class="cap" role="img" aria-label="'+r[2]+' of 20 seats available"><i style="width:'+r[2]*5+'%"></i></div><span class="meta">'+r[2]+' of 20 seats available (demo)</span></div>'}).join('');
+$('recs').innerHTML=FB.map(function(x,i){return '<li><span class="nn">'+(i+1)+'</span><div><b>'+x[0]+'</b><p>'+x[1]+'</p></div>'+(i==3?st('info','Information only'):'<span></span>')+'</li>'}).join('');
+$('impg').innerHTML=IMPACT.map(function(x){return '<div class="big">'+x[0]+'<small>'+x[1]+'</small></div>'}).join('');
+$('trl').innerHTML=TRUST.map(function(t){return '<li>'+ic('check')+t+'</li>'}).join('');$('nbl').innerHTML=NB.map(function(t){return '<li>'+ic('rejected')+t+'</li>'}).join('');
+var RL=[["Student","studentDash"],["Operator","operator"],["Driver","manifest"],["College admin","verify"],["Parent","parent"],["Incidents","notifs"]];
+$('roles').innerHTML=RL.map(function(r,i){return '<button type="button" class="opt" data-role="'+i+'" aria-pressed="'+(i==0)+'">'+r[0]+'</button>'}).join('');$('rolescr').innerHTML=scr('studentDash');
+
+/* ---------- demo state shared by request / approval / boarding / parent ---------- */
+var R0={pick:'Stop 2',why:'Delay on route',sent:false,dec:'pending'},R=JSON.parse(JSON.stringify(R0));
+var PK={'Stop 1':'07:30','Stop 2':'07:42','Stop 3':'07:55'},WH=[['Delay on route','pending'],['Route change','info'],['Confusion','warning'],['Incident','error']];
+function paint(){
+  $('reqp').innerHTML='<ol class="stp" aria-label="Request steps"><li class="on"><i>1</i>Pickup</li><li class="on"><i>2</i>Reason</li><li class="'+(R.sent?'on':'')+'"><i>3</i>Submit</li></ol>'
+   +'<div class="fld2"><b>Pickup stop</b><div class="tiles">'+Object.keys(PK).map(function(s){return '<button type="button" class="tile" data-pick="'+s+'" aria-pressed="'+(R.pick==s)+'"><span>'+ic('info')+s+'</span><small>'+PK[s]+'</small></button>'}).join('')+'</div></div>'
+   +'<div class="fld2"><b>Reason</b><div class="tiles">'+WH.map(function(w){return '<button type="button" class="tile" data-why="'+w[0]+'" aria-pressed="'+(R.why==w[0])+'"><span>'+ic(w[1])+w[0]+'</span></button>'}).join('')+'</div></div>'
+   +'<div class="sum">Fallback from <b>'+R.pick+'</b> ('+PK[R.pick]+') · reason: <b>'+R.why+'</b></div>'
+   +(R.sent?'<div class="actions">'+st('pending','Submitted · awaiting approval')+'<button class="btn" type="button" data-act="edit">Edit request</button></div>':'<button class="btn p wide" type="button" data-act="send">Submit request</button>');
+  var d=R.dec,dk=d=='approved'?'success':d=='rejected'?'rejected':'pending',dt=d=='approved'?'Approved':d=='rejected'?'Rejected':'Awaiting review';
+  $('appp').innerHTML='<h4>Booking approval · college admin view</h4>'+(R.sent?'<div class="rt"><div class="row2"><b>Verified student · '+R.pick+'</b>'+st(dk,dt)+'</div><span class="muted">Reason: '+R.why+'</span></div><div class="row2" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><span>Shuttle 2 · seat availability</span>'+st(d=='approved'?'success':'info',(d=='approved'?2:3)+' seats left')+'</div><div class="actions"><button class="btn p" type="button" data-act="ok">Approve</button><button class="btn" type="button" data-act="no">Reject</button></div><p>Route status: '+(d=='approved'?'approved fallback route':d=='rejected'?'request rejected':'pending approval')+'. Preview interaction only.</p>':'<p>No request yet. Submit one in the Request card and it appears here for review.</p>'+st('pending','Nothing to review'));
+  $('manp').innerHTML='<h4>Passenger manifest · driver view</h4><ul class="pn"><li><span>Student B<small class="meta"> · approved</small></span>'+st('success','Boarded')+'</li><li><span>Student C<small class="meta"> · approved</small></span>'+st('pending','Not yet boarded')+'</li><li><span>Requesting student<small class="meta"> · '+R.pick+'</small></span>'+(d=='approved'?st('success','Approved · ready to board'):d=='rejected'?st('rejected','Rejected · not on manifest'):st('pending','Not approved yet'))+'</li></ul><div class="actions">'+st(d=='approved'?'success':'pending','Sliding door: '+(d=='approved'?'boarding':'closed'))+st('info','Boarding · no-show · drop-off')+'</div>';
+  $('parp').innerHTML='<div class="prof"><div class="av" aria-hidden="true">A</div><div><h3>Student A</h3><p>Linked student</p></div></div>'+st(d=='approved'?'success':'pending',d=='approved'?'Trip approved':'No active trip')+'<p>Trip progress is simulated, not live GPS.</p>';
+  $('tlp').innerHTML=[['Request submitted',R.sent?'success':'pending'],['Approved by college',d=='approved'?'success':d=='rejected'?'rejected':'pending'],['Boarded the shuttle',d=='approved'?'success':'pending'],['Arrived at the college','pending']].map(function(x){return '<li><b>'+x[0]+'</b>'+st(x[1],x[1]=='success'?'Done':x[1]=='rejected'?'Rejected':'Waiting')+'</li>'}).join('');
+}
+paint();
+document.addEventListener('click',function(e){
+  var t=e.target,b;
+  if(b=t.closest('[data-pick]')){R.pick=b.getAttribute('data-pick');paint();return}
+  if(b=t.closest('[data-why]')){R.why=b.getAttribute('data-why');paint();return}
+  if(b=t.closest('[data-act]')){var a=b.getAttribute('data-act');if(a=='send'){R.sent=true;R.dec='pending'}if(a=='edit'){R.sent=false;R.dec='pending'}if(a=='ok')R.dec='approved';if(a=='no')R.dec='rejected';paint();return}
+  if(b=t.closest('[data-role]')){var i=+b.getAttribute('data-role');[].forEach.call($('roles').children,function(x,k){x.setAttribute('aria-pressed',k==i)});$('rolescr').innerHTML=scr(RL[i][1]);return}
+  if(b=t.closest('.scr')){openDlg('lbx','lbb',scr(b.getAttribute('data-k')),b);return}
+});
+var opener=null;
+function openDlg(id,body,html,from){opener=from||document.activeElement;$(body).innerHTML=html;$(id).hidden=false;$(id).querySelector('button').focus()}
+function closeDlg(id){if($(id).hidden)return;$(id).hidden=true;if(opener&&opener.focus)opener.focus()}
+document.addEventListener('keydown',function(e){var s=e.target.closest&&e.target.closest('.scr');if(s&&(e.key=='Enter'||e.key==' ')){e.preventDefault();openDlg('lbx','lbb',scr(s.getAttribute('data-k')),s)}if(e.key=='Escape'){closeDlg('lbx');closeDlg('dtl')}});
+$('lbc').onclick=function(){closeDlg('lbx')};$('dtc').onclick=function(){closeDlg('dtl')};
+[$('lbx'),$('dtl')].forEach(function(d){d.addEventListener('click',function(e){if(e.target===d)closeDlg(d.id)})});
+
+/* ---------- stops = cards ---------- */
+var anchors=[].slice.call(document.querySelectorAll('[data-stop]')),N=anchors.length,NAME=anchors.map(function(a){return a.getAttribute('data-name')}),cur=-1;
+var ICN={"Start":'info',"Problem":'error',"Before / after":'info',"Verify":'check',"Routes":'info',"Route map":'info',"Request":'pending',"Ranking":'info',"Approve":'pending',"Board":'check',"Parent":'info',"Updates":'info',"Impact":'check',"Roles":'info',"Trust":'check',"Boundaries":'rejected',"College":'check'};
+anchors.forEach(function(a){if(a.classList.contains('card'))a.insertAdjacentHTML('afterbegin','<span class="here-tag" aria-hidden="true"><i></i>Van stopped here</span>')});
+$('bays').innerHTML=NAME.map(function(n,i){return '<div class="bay"><span class="sgn">'+ic(ICN[n]||'info')+'<i class="bn">'+(i+1)+'</i></span></div>'}).join('');
+$('dots').innerHTML=NAME.map(function(n,i){return '<li><button class="dt" type="button" data-i="'+i+'" aria-label="Go to stop '+(i+1)+': '+n+'"><i></i><span>'+(i+1)+' · '+n+'</span></button></li>'}).join('');
+function setActive(i){if(i===cur)return;cur=i;anchors.forEach(function(a,k){a.classList.toggle('here',k==i)});[].forEach.call($('dots').querySelectorAll('.dt'),function(d,k){if(k==i)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current');d.classList.toggle('done',k<i)});[].forEach.call($('bays').children,function(b,k){b.classList.toggle('cur',k==i);b.classList.toggle('done',k<i)});$('hn1').textContent='Stop '+(i+1)+' of '+N;$('hn2').textContent=NAME[i];$('hbi').style.width=((i+1)/N*100)+'%'}
+setActive(0);
+$('dots').addEventListener('click',function(e){var b=e.target.closest('.dt');if(b)anchors[+b.getAttribute('data-i')].scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'})});
+$('det').onclick=function(){var s=STOPS[+anchors[cur].getAttribute('data-sec')];openDlg('dtl','dtb','<span class="meta">Stop '+(cur+1)+' of '+N+' · '+NAME[cur]+'</span><h3>'+s[1]+'</h3><p>'+s[2]+'</p><ul class="ul2">'+s[3].map(function(b){return '<li>'+ic('check')+b+'</li>'}).join('')+'</ul><span class="st info">Acts: '+s[4]+'</span>',$('det'))};
+var rvs=[].slice.call(document.querySelectorAll('.rv'));function show(el){el.classList.add('in')}
+if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){show(e.target);io.unobserve(e.target);(function(t){setTimeout(function(){t.style.transitionDelay='0s'},900)})(e.target)}})},{threshold:.08});rvs.forEach(function(el){io.observe(el)})}
+setTimeout(function(){rvs.forEach(show)},3500);
+
+/* ---------- the van drives down the side road and stops beside each card ---------- */
+var wrap=$('wrap'),vanc=$('vanc'),rprog=$('rprog'),bayEls=$('bays').children;
+var centers=[],sy={v:0},vy=0,pvy=0,tgt=0,paused=false,plat=true,H=340,lastT=0,lastCi=-1,van3d=null,bg=$('bg').firstChild;
+function offTop(el){var y=0;while(el){y+=el.offsetTop;el=el.offsetParent}return y}
+function layout(){var w0=offTop(wrap);centers=anchors.map(function(a){return offTop(a)-w0+a.offsetHeight/2});[].forEach.call(bayEls,function(b,i){b.style.top=centers[i]+'px'});H=vanc.offsetHeight||340;if(!vy){vy=pvy=tgt=centers[0]}}
+function maxScroll(){return Math.max(0,document.documentElement.scrollHeight-innerHeight)}
+function mapDoc(y){var n=centers.length;if(y<=centers[0])return{d:centers[0],pk:true};for(var i=1;i<n;i++){if(y<=centers[i]){var f=(y-centers[i-1])/Math.max(1,centers[i]-centers[i-1]),g=Math.min(1,Math.max(0,(f-.28)/.44));g=g*g*(3-2*g);return{d:centers[i-1]+(centers[i]-centers[i-1])*g,pk:f<.3||f>.7}}}return{d:centers[n-1],pk:true}}
+function frame(ms){
+  requestAnimationFrame(frame);if(!centers.length)return;
+  var T=ms/1000,dt=Math.min(.05,T-lastT)||.016;lastT=T;
+  var idle=document.documentElement.scrollHeight<=innerHeight+40,y;
+  if(idle)y=centers[0]+(((T*.06)%1)*(centers[centers.length-1]-centers[0]));
+  else y=(window.gsap&&window.ScrollTrigger?sy.v*maxScroll():pageYOffset)+innerHeight*.5-offTop(wrap);
+  if(!paused){var m=mapDoc(y);tgt=m.d;plat=m.pk}
+  vy+=(tgt-vy)*(reduce?1:1-Math.exp(-dt*7));var vel=(vy-pvy)/dt;pvy=vy;
+  vanc.style.transform='translateY('+Math.round((vy-H/2)*10)/10+'px)';rprog.style.height=Math.max(0,vy)+'px';
+  var ci=0,bd=1e9;centers.forEach(function(c,i){var d=Math.abs(c-vy);if(d<bd){bd=d;ci=i}});setActive(ci);
+  if(van3d)van3d.set(reduce?0:vel,plat&&Math.abs(vel)<60);
+  bg.style.transform='translateY('+(-((window.pageYOffset*.18)%480))+'px)';
+}
+function sync(){layout();tilt()}
+if(window.gsap&&window.ScrollTrigger){gsap.registerPlugin(ScrollTrigger);gsap.to(sy,{v:1,ease:'none',scrollTrigger:{start:0,end:'max',scrub:reduce?0:.5,onUpdate:function(s){$('bar').style.transform='scaleX('+s.progress+')';tilt()},onRefresh:sync}})}
+else addEventListener('scroll',tilt,{passive:true});
+addEventListener('load',function(){sync();if(window.ScrollTrigger)ScrollTrigger.refresh()});addEventListener('resize',sync);
+if('ResizeObserver' in window)new ResizeObserver(sync).observe(wrap);setTimeout(sync,250);setTimeout(sync,1200);
+requestAnimationFrame(frame);
+
+/* ---------- 3D card tilt ---------- */
+function tilt(){if(reduce)return;var vh=innerHeight;anchors.forEach(function(a){if(!a.classList.contains('card'))return;var r=a.getBoundingClientRect(),s=((r.top+r.height/2)-vh/2)/(vh/2);a.style.setProperty('--sx',Math.max(-1,Math.min(1,s)).toFixed(3))})}
+document.addEventListener('pointermove',function(e){if(reduce||innerWidth<900)return;var c=e.target.closest&&e.target.closest('.card');if(!c)return;var r=c.getBoundingClientRect();c.style.setProperty('--hy',(((e.clientX-r.left)/r.width-.5)*9).toFixed(2)+'deg');c.style.setProperty('--hx',(-((e.clientY-r.top)/r.height-.5)*7).toFixed(2)+'deg')});
+document.addEventListener('pointerout',function(e){var c=e.target.closest&&e.target.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.setProperty('--hy','0deg');c.style.setProperty('--hx','0deg')}});
+
+/* ---------- controls ---------- */
+$('pause').onclick=function(){paused=!paused;this.setAttribute('aria-pressed',paused);$('pl').textContent=paused?'Resume van':'Pause van'};
+$('reset').onclick=function(){R=JSON.parse(JSON.stringify(R0));paint();paused=false;$('pause').setAttribute('aria-pressed','false');$('pl').textContent='Pause van';vy=pvy=tgt=centers[0]||0;scrollTo({top:0,behavior:reduce?'auto':'smooth'})};
+$('theme').onclick=function(){root.setAttribute('data-theme',root.getAttribute('data-theme')=='dark'?'light':'dark')};
+
+/* ---------- 3D van (the only 3D object) ---------- */
+function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
+function initVan(host){
+  var W=host.clientWidth||260,Hh=host.clientHeight||340;
+  var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,Hh);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.insertBefore(renderer.domElement,host.firstChild);
+  var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,W/Hh,.1,60);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb5b2a8,.6));
+  var sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(4,9,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);var sc=sun.shadow.camera;sc.left=-5;sc.right=5;sc.top=5;sc.bottom=-5;sc.near=1;sc.far=30;sun.shadow.bias=-.0005;scene.add(sun);
+  var fill=new THREE.DirectionalLight(0xffffff,.25);fill.position.set(-6,4,-4);scene.add(fill);
+  var shp=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShadowMaterial({opacity:.32}));shp.rotation.x=-Math.PI/2;shp.receiveShadow=true;scene.add(shp);
+  function std(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m||0})}
+  var mB=std('#F4C542',.42,.12),mD=std('#111111',.28,.3),mD2=std('#242424',.5,.1),mO=std('#FAFAF7',.45,0),mT=std('#111111',.92,0),mG=std('#B8D8BA',.6,0),mR=std('#3A1B19',.35,.1);
+  var van=new THREE.Group(),body=new THREE.Group(),wheels=[],steerPivots=[];van.add(body);
+  function vb(w,h,d,m,x,y,z){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;body.add(o);return o}
+  var sh=new THREE.Shape();sh.moveTo(-2.65,.3);sh.lineTo(2.5,.3);sh.quadraticCurveTo(2.7,.32,2.7,.6);sh.lineTo(2.66,.95);sh.quadraticCurveTo(2.62,1.12,2.4,1.14);sh.lineTo(1.6,1.16);sh.lineTo(1.05,2.1);sh.quadraticCurveTo(1,2.2,.85,2.2);sh.lineTo(-2.45,2.2);sh.quadraticCurveTo(-2.68,2.2,-2.68,1.95);sh.lineTo(-2.65,.3);
+  var bg=new THREE.ExtrudeGeometry(sh,{depth:1.8,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:3,curveSegments:10});bg.rotateY(-Math.PI/2);bg.translate(.9,0,0);
+  var bm=new THREE.Mesh(bg,mB);bm.castShadow=true;body.add(bm);
+  vb(1.7,.2,4.6,mD2,0,.28,0);
+  var wsh=vb(1.62,1.0,.03,mD,0,1.64,1.342);wsh.rotation.x=-.53;
+  [-.4,.4].forEach(function(x){var wp=vb(.025,.5,.02,mD2,x,1.6,1.375);wp.rotation.x=-.53;wp.rotation.z=x<0?.9:-.9});
+  [1,-1].forEach(function(s){var x=s*.995;
+    vb(.03,.58,.53,mD,x,1.72,.88);vb(.03,.58,1.3,mD,x,1.72,-.25);vb(.03,.58,1.2,mD,x,1.72,-1.75);
+    [[.5,1.55,1.22],[-1.05,1.55,1.22],[1.5,1.0,.95]].forEach(function(q){vb(.014,q[1],.016,mD,s*.985,q[2],q[0])});vb(.014,.016,1.55,mD,s*.985,.45,-.275);vb(.014,.016,1.55,mD,s*.985,1.98,-.275);
+    vb(.04,.06,.22,mO,s*1.0,1.15,.3);vb(.04,.06,.2,mO,s*1.0,1.15,.95);
+    vb(.03,.08,4.5,mG,s*.99,.62,0);vb(.05,.16,4.4,mD2,s*.99,.4,0);vb(.3,.06,1.1,mD,s*1.06,.3,-.28);
+    var arch=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.02,22),mD2);arch.rotation.z=Math.PI/2;arch.position.set(s*.985,.38,1.75);body.add(arch);var a2=arch.clone();a2.position.z=-1.45;body.add(a2);
+    vb(.22,.04,.04,mD,s*1.07,1.55,1.45);vb(.14,.3,.2,mD,s*1.17,1.6,1.45);vb(.02,.24,.16,mD2,s*1.17,1.6,1.47);
+    vb(.5,.24,.04,mD,s*.68,.8,2.76);vb(.4,.16,.05,mO,s*.68,.8,2.79);vb(.18,.1,.05,mO,s*.72,.44,2.84);
+    vb(.14,.5,.05,mR,s*.9,1.1,-2.77);vb(.1,.08,.05,mO,s*.5,.72,-2.77);
+  });
+  vb(1.2,.3,.04,mD,0,.75,2.78);vb(1.1,.02,.045,mO,0,.69,2.8);vb(1.1,.02,.045,mO,0,.81,2.8);
+  vb(1.9,.3,.2,mD,0,.42,2.72);vb(1.9,.3,.2,mD,0,.42,-2.72);vb(1.5,.55,.03,mD,0,1.75,-2.77);vb(.014,1.5,.016,mD,0,1.2,-2.76);
+  vb(.5,.07,.8,mO,0,2.27,-.5);vb(.6,.05,.08,mG,0,2.23,.95);vb(.05,.05,3.6,mD,.62,2.26,-.5);vb(.05,.05,3.6,mD,-.62,2.26,-.5);
+  function tex(draw,w,h){var c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));return new THREE.CanvasTexture(c)}
+  var logo=tex(function(cx){cx.fillStyle='#F4C542';cx.strokeStyle='#111111';cx.lineWidth=8;cx.beginPath();cx.moveTo(92,60);cx.arcTo(192,60,192,160,28);cx.arcTo(192,160,92,160,28);cx.arcTo(92,160,92,60,28);cx.arcTo(92,60,192,60,28);cx.fill();cx.stroke();cx.lineWidth=11;cx.lineCap='round';cx.beginPath();cx.moveTo(114,136);cx.bezierCurveTo(126,86,158,86,170,136);cx.stroke();cx.fillStyle='#111111';cx.beginPath();cx.arc(114,136,11,0,7);cx.fill();cx.beginPath();cx.arc(170,136,11,0,7);cx.fill();cx.font='600 64px "Public Sans",system-ui,sans-serif';cx.textBaseline='middle';cx.fillText('RouteBridge',214,112)},512,256);
+  [1,-1].forEach(function(s){var lg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.75),new THREE.MeshBasicMaterial({map:logo,transparent:true}));lg.rotation.y=s*Math.PI/2;lg.position.set(s*.99,.95,-1.75);body.add(lg)});
+  var plate=tex(function(cx){cx.fillStyle='#FAFAF7';cx.fillRect(0,0,128,64);cx.strokeStyle='#111111';cx.lineWidth=5;cx.strokeRect(2,2,124,60);cx.fillStyle='#111111';cx.font='600 34px "Public Sans",system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('RB 01',64,34)},128,64);
+  [[2.83,0],[-2.79,Math.PI]].forEach(function(p){var pl=new THREE.Mesh(new THREE.PlaneGeometry(.5,.25),new THREE.MeshBasicMaterial({map:plate}));pl.position.set(0,p[0]>0?.5:.55,p[0]);pl.rotation.y=p[1];body.add(pl)});
+  [[-1,1.75],[1,1.75],[-1,-1.45],[1,-1.45]].forEach(function(w){var piv=new THREE.Group(),g=new THREE.Group();piv.position.set(w[0]*.93,.38,w[1]);piv.add(g);
+    var t=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.26,28),mT);t.rotation.z=Math.PI/2;t.castShadow=true;g.add(t);
+    var rim=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.28,20),mO);rim.rotation.z=Math.PI/2;g.add(rim);
+    var cp=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.3,10),mD);cp.rotation.z=Math.PI/2;g.add(cp);
+    for(var k=0;k<5;k++){var sp=new THREE.Mesh(new THREE.BoxGeometry(.3,.035,.05),mD);sp.rotation.x=k*Math.PI/5;g.add(sp)}
+    body.add(piv);wheels.push(g);if(w[1]>0)steerPivots.push(piv)});
+  scene.add(van);
+  function fit(){var w=host.clientWidth||W,h=host.clientHeight||Hh;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<.72?40:30;cam.position.set(-5.6,4.1,9.8);cam.lookAt(0,1,.2);cam.updateProjectionMatrix()}
+  var ro=new ResizeObserver(fit);ro.observe(host);fit();
+  var api={},v=0,pv=0,yaw=0,xp=0,bt=0,vel=0,parked=true,last=0,raf=0;
+  api.set=function(a,b){vel=a;parked=b};
+  function tick(ms){raf=requestAnimationFrame(tick);var T=ms/1000,dt=Math.min(.05,T-last)||.016;last=T;
+    v+=(vel-v)*.25;var acc=(v-pv)/dt;pv=v;
+    var yT=parked?-.2:0,xT=parked?-.55:0;yaw+=(yT-yaw)*.07;xp+=(xT-xp)*.07;
+    var steer=Math.max(-.5,Math.min(.5,(yT-yaw)*5));
+    van.rotation.y=yaw;van.position.x=xp;steerPivots.forEach(function(g){g.rotation.y=steer});
+    var ang=v*dt/(55*.38);wheels.forEach(function(w){w.rotation.x+=ang});
+    bt+=Math.abs(v)*dt*.05;body.position.y=Math.abs(Math.sin(bt*3))*.014*Math.min(1,Math.abs(v)/150);
+    body.rotation.x+=(Math.max(-.05,Math.min(.05,-acc*.00003))-body.rotation.x)*.15;body.rotation.z=-(yT-yaw)*.18;
+    renderer.render(scene,cam);host.setAttribute('data-ready','1');
+  }
+  if(reduce){renderer.render(scene,cam)}else raf=requestAnimationFrame(tick);
+  api.dispose=function(){cancelAnimationFrame(raf);ro.disconnect();renderer.dispose();renderer.domElement.remove()};
+  return api;
+}
+if(!webgl()||!window.THREE){vanc.classList.add('nofx')}
+else{try{van3d=initVan(vanc)}catch(err){van3d=null;vanc.classList.add('nofx')}}
+})();
+</script>
+</body>
+</html>
